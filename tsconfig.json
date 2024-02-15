@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "types": [
+      "node"
+    ],
+    "incremental": true,
+    "target": "ES2020",
+    "module": "NodeNext",
+    "allowJs": true,
+    "checkJs": false,
+    "outDir": "./dist",
+    "sourceMap": true,
+    "strict": true,
+    "alwaysStrict": true,
+    "moduleResolution": "NodeNext",
+    "esModuleInterop": true,
+  }
+}
