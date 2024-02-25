@@ -10,7 +10,7 @@
     "checkJs": false,
     "outDir": "./dist",
     "sourceMap": true,
-    "strict": true,
+    "noImplicitAny": true,
     "alwaysStrict": true,
     "moduleResolution": "NodeNext",
     "esModuleInterop": true,
