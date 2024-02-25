@@ -1,113 +1,170 @@
-interface IRequest {
+import WebSocket from "ws"
+
+export interface IRequest {
+  gameId: number
   type: string,
-  data: RequestData,
+  data: RequestData & string,
   id: 0
 }
 
-interface IResponse {
+export interface IResponse {
   type: string,
   data: ResponseData,
   id: 0
 }
 
-type RequestData = Exclude<LoginData, LoginDataResponse> |
-  Exclude<RoomData, UpdateRoomDataResponse | CreateGameRoomDataResponse> |
-  Exclude<ShipsData, StartGameShipsDataResponse> |
+export type RequestData = Exclude<LoginData, LoginDataResponse> &
+  Exclude<RoomData, UpdateRoomDataResponse | CreateGameRoomDataResponse> &
+  Exclude<ShipsData, StartGameShipsDataResponse> &
   AttackGameDataRequest
 
-type ResponseData = Exclude<LoginDataRequest, LoginDataRequest> |
-  Exclude<RoomData, CreateRoomDataRequest | AddUserToRoomDataRequest> |
+export type ResponseData = Exclude<LoginData, LoginDataRequest> |
+  Exclude<RoomData, AddUserToRoomDataRequest> |
   Exclude<ShipsData, AddShipsDataRequest> |
   Exclude<GameData, AttackGameDataRequest> |
   WinnerDataResponse
 
-type LoginData = LoginDataResponse | LoginDataRequest
+export type LoginData = LoginDataResponse | LoginDataRequest
 
-type LoginDataRequest = {
+export type LoginDataRequest = {
   name: string,
   password: string
 }
 
-type LoginDataResponse = {
+export type LoginDataResponse = {
   name: string,
   index: number,
   error: boolean,
   errorText: string
 }
 
-type WinnerDataResponse =
+export type WinnerDataResponse =
   {
     name: string,
     wins: number
   }[]
 
-type RoomData = CreateRoomDataRequest | AddUserToRoomDataRequest | CreateGameRoomDataResponse | UpdateRoomDataResponse
+export type RoomData = AddUserToRoomDataRequest | CreateGameRoomDataResponse | UpdateRoomDataResponse
 
-type CreateRoomDataRequest = ''
 
-type CreateGameRoomDataResponse = {
+export type CreateGameRoomDataResponse = {
   idGame: number,
   idPlayer: number
 }
 
-type AddUserToRoomDataRequest = {
+export type AddUserToRoomDataRequest = {
   indexRoom: number
 }
 
-type UpdateRoomDataResponse = [
-  {
-    roodId: number,
-    roomUsers: {
-      name: string,
-      index: number
-    }[]
-  }
-]
+export type UpdateRoomDataResponse = {
+  roomId: number,
+  roomUsers: {
+    name: string,
+    index: number
+  }[]
+}[]
 
-type ShipsData = AddShipsDataRequest | StartGameShipsDataResponse
+export type ShipsData = AddShipsDataRequest | StartGameShipsDataResponse
 
-type ShipPosition = {
+export type ShipPosition = {
   x: number,
   y: number
 }
 
-type ShipsInfo = {
+export type ShipsInfo = {
   position: ShipPosition,
   direction: boolean,
   length: number,
   type: 'small' | 'medium' | 'large' | 'huge'
 }
 
-type AddShipsDataRequest = {
+export type AddShipsDataRequest = {
   gameId: number,
   ships: ShipsInfo[],
   indexPlayer: number
 }
 
-type StartGameShipsDataResponse = {
+export type StartGameShipsDataResponse = {
   ships: ShipsInfo[],
   currentPlayerIndex: number
 }
 
-type GameData = AttackGameDataResponse | AttackGameDataRequest | TurnGameDataResponse | FinishGameDataResponse
+export type GameData = AttackGameDataResponse | AttackGameDataRequest | TurnGameDataResponse | FinishGameDataResponse
 
-type AttackGameDataResponse = {
+export type AttackGameDataRequest = {
   gameId: number,
   x: number,
   y: number,
   indexPlayer: number
 }
 
-type AttackGameDataRequest = {
+export type GameMapShipsInfo = {
+  position: {
+    x: (number | string)[],
+    y: (number | string)[],
+  };
+  direction: boolean;
+  length: number;
+  type: 'small' | 'medium' | 'large' | 'huge';
+  status: 'killed' | '';
+}
+
+export type GameMap = {
+  gameId: number,
+  ships: GameMapShipsInfo[],
+  indexPlayer: number,
+}
+
+export type AttackGameDataResponse = {
   position: ShipPosition,
   currentPlayer: number,
   status: 'miss' | 'killes' | 'shot'
 }
 
-type TurnGameDataResponse = {
+export type TurnGameDataResponse = {
   currentPlayer: number
 }
 
-type FinishGameDataResponse = {
+export type FinishGameDataResponse = {
   winPlayer: number
+}
+
+export type Room = {
+  id: number
+  users: {
+    name: string
+    index: number
+  }[]
+}
+
+export type GameRoom = {
+  id: number,
+  clients: IdWebSocket[],
+  turn: IdWebSocket,
+}
+
+export type User = {
+  name: string
+  password: string
+  index: number
+  client: IdWebSocket
+}
+
+export type Winner = {
+  name: string
+  wins: number
+}
+
+export interface IdWebSocket extends WebSocket {
+  id: number,
+  name: string,
+}
+
+export interface DataBase {
+  users: User[],
+  rooms: Room[],
+  winners: Winner[],
+  ships: AddShipsDataRequest[],
+  gameMaps: GameMap[],
+  gameRooms: GameRoom[],
 }
