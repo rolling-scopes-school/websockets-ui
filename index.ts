@@ -42,7 +42,7 @@ wss.on('connection', (ws: IdWebSocket) => {
         })
         break;
       case ('create_room'):
-        if (db.rooms.filter((room) => room.users.filter(user => user.index === ws.id)).length > 0) {
+        if (db.rooms.find((room) => room.users.find(user => user.index === ws.id))) {
           return;
         }
         const randomNum = getRandomNumber();
@@ -59,9 +59,9 @@ wss.on('connection', (ws: IdWebSocket) => {
         if (currentRoom[0].users[0].index === ws.id) {
           return;
         }
-        db.gameRooms.forEach((room) => {
-          if (room.id === requestData.indexRoom) {
-            room.clients.push(ws);
+       db.gameRooms.map((gameRoom) => {
+          if (gameRoom.id === requestData.indexRoom) {
+            gameRoom.clients.push(ws);
           }
         })
         currentRoom[0].users.push({ name: db.users[ws.id].name, index: ws.id });
@@ -71,6 +71,7 @@ wss.on('connection', (ws: IdWebSocket) => {
               if (client.id === user.index) {
                 const res = createGame(requestData.indexRoom, client.id);
                 client.send(res);
+                db.rooms = db.rooms.filter((room) => !room.users.find((user) => user.index === client.id))
               }
             })
           }

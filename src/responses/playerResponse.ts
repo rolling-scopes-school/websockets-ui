@@ -18,7 +18,6 @@ const registrate = (req: IRequest, ws: IdWebSocket): string => {
         id: 0
       };
     } else {
-      console.log(existingUser[0]);
       existingUser[0].client.terminate();
       response = {
         type: "reg",

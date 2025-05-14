@@ -29,3 +29,11 @@ Command | Description
 `npm run start` | App served @ `http://localhost:8181` without nodemon
 
 **Note**: replace `npm` with `yarn` in `package.json` if you use yarn.
+
+
+**Game Behavior**
+
+1) You can't create more than 1 room with 1 user.
+2) You can attack the same position any time(including randomAttack).
+This can lead to some visual bugs on the frontend side.
+3) If you hit with randomAttack you can shoot 1 more time(just like after normal attack).

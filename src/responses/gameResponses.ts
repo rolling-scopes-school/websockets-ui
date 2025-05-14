@@ -1,4 +1,4 @@
-import { AddShipsDataRequest, RequestData } from "../types.js";
+import { AddShipsDataRequest } from "../types.js";
 
 const createGame = (idGame: number, idPlayer: number) => {
   const response = {
