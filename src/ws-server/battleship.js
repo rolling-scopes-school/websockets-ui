@@ -51,18 +51,27 @@ class App extends EventEmitter {
       throw new Error('Room is full')
     if (room.players.find(p => p.id === player.id))
       throw new Error('Player already in room')
+
     room.addPlayer(player)
-
-    if (room.isFull())
-      this.#createGame(room)
+    if (room.isFull()) {
+      room.game = newGame()
+      this.emit('game-created', room)
+    }
     return true
   }
 
-  #createGame(room) {
-    room.game = newGame()
-    this.emit('game-started', room)
-    return true
+  addShips(gameId, indexPlayer, ships) {
+    const room = rooms.find(r => r.game.id === gameId)
+    if (!room)
+      throw new Error('Room not found')
+    if (room.game.isReady())
+      throw new Error('Game already started')
+
+    room.game.addShips(indexPlayer, ships)
+    if (room.game.isReady())
+      this.emit('game-started', room)
   }
+
 }
 
 export default new App()
