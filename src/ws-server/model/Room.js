@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 
 export default class Room {
   #id = ''

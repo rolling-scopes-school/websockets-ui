@@ -1,5 +1,5 @@
 import { WebSocketServer } from 'ws'
-import app from './app.js'
+import app from './battleship.js'
 
 const PORT = 3000
 
@@ -16,35 +16,35 @@ const registeredConections = []
 
 const broadcast = (text, message) => {
   console.log(`>>> ${text}`)
-  registeredConections.forEach(ws => {
-    ws.send(message)
-  })
+  for (const socket of registeredConections)
+    socket.send(message)
 }
 
-const broadcastToRoom = (roomId, text, message) => {
-  console.log(`>> room[${roomId}] ${text}`)
-  const room = allRooms().find(room => room.id === roomId)
-  if (!room) return
-
-  room.players.forEach(player => {
-    const ws = registeredConections.find(ws => ws.player.id === player.id)
-    ws?.send(message)
-  })
+const sendTo = (player, text, message) => {
+  console.log(`> player[${player.name}] ${text}`)
+  const socket = registeredConections.find(socket => socket.player.id === player.id)
+  if (socket) {
+    socket.send(message)
+  }
+  else
+    console.error(`ERROR: player[${playerId}] not found`)
 }
 
 app.on('room-opened', roomId => {
   console.log(`room[${roomId}] is opened`)
-  broadcast('room-opened', roomsMessage(app.availableRooms()))
-})
-
-app.on('room-ready', roomId => {
-  console.log(`room[${roomId}] is ready`)
-  broadcast('room-ready', roomsMessage(app.availableRooms()))
+  broadcast('room-opened', update_room(app.availableRooms()))
 })
 
 app.on('room-closed', roomId => {
   console.log(`room[${roomId}] is closed`)
-  broadcast('room-closed', roomsMessage(app.availableRooms()))
+  broadcast('room-closed', update_room(app.availableRooms()))
+})
+
+app.on('game-started', (room) => {
+  broadcast('game-started', update_room(app.availableRooms()))
+  room.players.forEach((player, idx) => {
+    sendTo(player, `room[${room.id}] game start`, create_game(room.game, idx))
+  })
 })
 
 const handler = (socket, req) => {
@@ -61,14 +61,14 @@ const handler = (socket, req) => {
           socket.player = app.login(name, password)
           registeredConections.push(socket)
 
-          console.log(`> [${socket.player.name}] connected`)
-          socket.send(okRegMessage(id, socket.player))
-          socket.send(roomsMessage(app.availableRooms(socket.player), id))
-          socket.send(ladderMessage(id, socket.player))
+          sendTo(socket.player, 'reg ok', reg_ok(socket.player, id))
+          sendTo(socket.player, 'update_room', update_room(app.availableRooms(socket.player), id))
+          sendTo(socket.player, 'update_winners', update_winners(id))
         }
         catch (e) {
-          socket.send(errorRegMessage(e.message))
+          socket.send(reg_error(e.message))
           console.error(`> [${socket.player?.name || ''}] ${id} | reg ERROR: ${e.message}`)
+          console.error
         }
         return
 
@@ -76,8 +76,6 @@ const handler = (socket, req) => {
         console.log(`< [${socket.player.name}] ${id} | create_room`)
         try {
           app.createRoom(socket.player)
-
-          console.log(`> [${socket.player.name}] room is created`)
         }
         catch (e) {
           socket.send(JSON.stringify({ type: 'error', data: e.message }))
@@ -90,8 +88,6 @@ const handler = (socket, req) => {
         console.log(`< [${socket.player.name}] ${id} | add_user_to_room: ${roomId}`)
         try {
           app.joinToRoom(socket.player, roomId)
-
-          console.log(`> [${socket.player.name}] joined to room ${roomId}`)
         }
         catch (e) {
           socket.send(JSON.stringify({ type: 'error', data: e.message }))
@@ -122,7 +118,7 @@ const handler = (socket, req) => {
   })
 }
 
-const errorRegMessage = (id, errorText) => JSON.stringify({
+const reg_error = (id, errorText) => JSON.stringify({
   type: 'reg',
   data: JSON.stringify({
     name: '',
@@ -133,7 +129,7 @@ const errorRegMessage = (id, errorText) => JSON.stringify({
   id,
 })
 
-const okRegMessage = (id, player) => JSON.stringify({
+const reg_ok = (player, id = 0) => JSON.stringify({
   type: 'reg',
   data: JSON.stringify({
     name: player.name,
@@ -144,7 +140,7 @@ const okRegMessage = (id, player) => JSON.stringify({
   id,
 })
 
-const roomsMessage = (rooms, id = 0) => JSON.stringify({
+const update_room = (rooms, id = 0) => JSON.stringify({
   type: 'update_room',
   data: JSON.stringify(rooms.map(room => ({
     roomId: room.id,
@@ -156,14 +152,24 @@ const roomsMessage = (rooms, id = 0) => JSON.stringify({
   id,
 })
 
-const ladderMessage = (id, player) => JSON.stringify({
+const update_winners = (id = 0) => JSON.stringify({
   type: 'update_winners',
-  data: JSON.stringify(ladder.map(({ player, result }) => ({
+  data: JSON.stringify(app.topLadder().map(({ player, result }) => ({
     name: player.name,
     wins: result.wins,
   }))),
   id,
 })
+
+const create_game = (game, playerIndex, id = 0) => JSON.stringify({
+  type: 'create_game',
+  data: JSON.stringify({
+    idGame: game.id,
+    idPlayer: playerIndex,
+  }),
+  id,
+})
+
 
 const wss = new WebSocketServer({ port: PORT })
 wss.on('connection', handler)

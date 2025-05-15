@@ -1,5 +1,12 @@
 import { EventEmitter } from 'events'
-import { auth, rooms, ladder, newRoom } from './db/store.js'
+import {
+  auth,
+  rooms,
+  ladder,
+  newRoom,
+  deleteRoom,
+  newGame,
+ } from './db/store.js'
 
 // Это файл контроллера, который будет обрабатывать запросы от любых клиентов и обеспечивать корректность работы
 // - он должен поддерживать работу с WebSocket
@@ -32,13 +39,8 @@ class App extends EventEmitter {
   }
 
   closeRoom(roomId) {
-    const roomIndex = rooms.findIndex(r => r.id === roomId)
-    if (roomIndex !== -1) {
-      rooms.slice(roomIndex, 1)
+    if (deleteRoom(roomId))
       this.emit('room-closed', roomId)
-      return true
-    }
-    return false
   }
 
   joinToRoom(player, roomId) {
@@ -51,12 +53,14 @@ class App extends EventEmitter {
       throw new Error('Player already in room')
     room.addPlayer(player)
 
-    // TODO: replace to start game
     if (room.isFull())
-      this.emit('room-ready', room.id)
+      this.#createGame(room)
+    return true
+  }
 
-    // create and start game
-    // notify players
+  #createGame(room) {
+    room.game = newGame()
+    this.emit('game-started', room)
     return true
   }
 }
