@@ -9,7 +9,10 @@ export const ladder = []
 export const auth = (name, password) => {
   let player = players.find(player => player.name === name)
   if (player)
-    return player.checkPassword(password) ? player : Error('Invalid password')
+    if (player.checkPassword(password))
+      return player
+    else
+      return Error('Invalid password')
 
   player = new Player(name, password)
   players.push(player)

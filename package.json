@@ -1,7 +1,7 @@
 {
-  "name": "ws_task",
+  "name": "ws-battleship",
   "version": "1.0.0",
-  "description": "Template for the WebSocket remote control task",
+  "description": "WebSocket battleship game",
   "main": "index.js",
   "type": "module",
   "scripts": {

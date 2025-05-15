@@ -1,5 +1,5 @@
 import { WebSocketServer } from 'ws'
-import { auth, rooms, ladder, newRoom } from './db/index.js'
+import app from './app.js'
 
 const PORT = 3000
 
@@ -15,42 +15,88 @@ const parseMessage = (raw) => {
 const registeredConections = []
 
 const broadcast = (text, message) => {
-  console.log(`[broadcast] ${text}`)
+  console.log(`>>> ${text}`)
   registeredConections.forEach(ws => {
     ws.send(message)
   })
 }
 
-const handler = (ws, req) => {
+const broadcastToRoom = (roomId, text, message) => {
+  console.log(`>> room[${roomId}] ${text}`)
+  const room = allRooms().find(room => room.id === roomId)
+  if (!room) return
+
+  room.players.forEach(player => {
+    const ws = registeredConections.find(ws => ws.player.id === player.id)
+    ws?.send(message)
+  })
+}
+
+app.on('room-opened', roomId => {
+  console.log(`room[${roomId}] is opened`)
+  broadcast('room-opened', roomsMessage(app.availableRooms()))
+})
+
+app.on('room-ready', roomId => {
+  console.log(`room[${roomId}] is ready`)
+  broadcast('room-ready', roomsMessage(app.availableRooms()))
+})
+
+app.on('room-closed', roomId => {
+  console.log(`room[${roomId}] is closed`)
+  broadcast('room-closed', roomsMessage(app.availableRooms()))
+})
+
+const handler = (socket, req) => {
   console.log('connection', req.url)
-  ws.on('message', raw => {
+
+  socket.on('message', raw => {
     let { type, data, id } = parseMessage(raw)
 
     switch (type) {
       case 'reg':
         const { name, password } = JSON.parse(data)
+        console.log(`< [${socket.player?.name || ''}] ${id} | reg: ${name}:***`)
+        try {
+          socket.player = app.login(name, password)
+          registeredConections.push(socket)
 
-        console.log(`[${ws.player?.name || ''}] ${id} | reg: ${name}:***`)
-        const response = auth(name, password)
-        if (response instanceof Error) {
-          ws.send(errorRegMessage(player.message))
-          return
+          console.log(`> [${socket.player.name}] connected`)
+          socket.send(okRegMessage(id, socket.player))
+          socket.send(roomsMessage(app.availableRooms(socket.player), id))
+          socket.send(ladderMessage(id, socket.player))
         }
-
-        ws.player = response
-        registeredConections.push(ws)
-        console.log(`[${ws.player.name}] connected`)
-
-        ws.send(okRegMessage(id, response))
-        ws.send(roomsMessage(id, rooms))
-        ws.send(ladderMessage(id, ladder))
+        catch (e) {
+          socket.send(errorRegMessage(e.message))
+          console.error(`> [${socket.player?.name || ''}] ${id} | reg ERROR: ${e.message}`)
+        }
         return
 
       case 'create_room':
-        console.log(`[${ws.player.name}] ${id} | create_room`)
-        const room = newRoom()
-        room.addPlayer(ws.player)
-        broadcast('new room', roomsMessage(id, rooms))
+        console.log(`< [${socket.player.name}] ${id} | create_room`)
+        try {
+          app.createRoom(socket.player)
+
+          console.log(`> [${socket.player.name}] room is created`)
+        }
+        catch (e) {
+          socket.send(JSON.stringify({ type: 'error', data: e.message }))
+          console.error(`> [${socket.player.name}] ${id} | create_room ERROR: ${e.message}`)
+        }
+        return
+
+      case 'add_user_to_room':
+        const { indexRoom: roomId } = JSON.parse(data)
+        console.log(`< [${socket.player.name}] ${id} | add_user_to_room: ${roomId}`)
+        try {
+          app.joinToRoom(socket.player, roomId)
+
+          console.log(`> [${socket.player.name}] joined to room ${roomId}`)
+        }
+        catch (e) {
+          socket.send(JSON.stringify({ type: 'error', data: e.message }))
+          console.error(`> [${socket.player.name}] ${id} | add_user_to_room ERROR: ${e.message}`)
+        }
         return
 
       default:
@@ -59,18 +105,19 @@ const handler = (ws, req) => {
     }
   })
 
-  ws.on('close', (code, reason) => {
-    if (ws.player) {
-      console.log(`[${ws.player.name}] disconnected`, { code, reason: reason.toString() })
-      const index = registeredConections.indexOf(ws)
+  socket.on('close', (code, reason) => {
+    if (socket.player) {
+      console.log(`[${socket.player.name}] disconnected`, { code, reason: reason.toString() })
+      const index = registeredConections.indexOf(socket)
       if (index !== -1)
         registeredConections.splice(index, 1)
+      // TODO: очистить игрока из всех комнат и признать его поражение (или дождаться его входа)
     }
     else
       console.log('disconnected', { code, reason: reason.toString() })
   })
 
-  ws.on('error', err => {
+  socket.on('error', err => {
     console.error('Connection error:', err)
   })
 }
@@ -97,7 +144,7 @@ const okRegMessage = (id, player) => JSON.stringify({
   id,
 })
 
-const roomsMessage = (id, rooms) => JSON.stringify({
+const roomsMessage = (rooms, id = 0) => JSON.stringify({
   type: 'update_room',
   data: JSON.stringify(rooms.map(room => ({
     roomId: room.id,
@@ -109,7 +156,7 @@ const roomsMessage = (id, rooms) => JSON.stringify({
   id,
 })
 
-const ladderMessage = (id, ladder) => JSON.stringify({
+const ladderMessage = (id, player) => JSON.stringify({
   type: 'update_winners',
   data: JSON.stringify(ladder.map(({ player, result }) => ({
     name: player.name,
