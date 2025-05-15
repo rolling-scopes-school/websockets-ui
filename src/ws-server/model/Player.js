@@ -4,6 +4,7 @@ export default class Player {
   #id = ''
   name = ''
   #hash = ''
+  wins = 0
 
   constructor(name, password = '') {
     if (!name)

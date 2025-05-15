@@ -7,7 +7,6 @@ import Game from '../model/Game.js'
 export const players = []
 export const rooms = []
 export const games = []
-export const ladder = []
 
 export const auth = (name, password) => {
   let player = players.find(player => player.name === name)

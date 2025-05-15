@@ -2,7 +2,7 @@ import { EventEmitter } from 'events'
 import {
   auth,
   rooms,
-  ladder,
+  players,
   newRoom,
   deleteRoom,
   newGame,
@@ -14,6 +14,7 @@ import {
 // - он должен сделать обработку запросов эффективной, возможно используя кэширование
 
 class App extends EventEmitter {
+  ladder = []
 
   login(name, password) {
     return auth(name, password)
@@ -24,7 +25,7 @@ class App extends EventEmitter {
   }
 
   topLadder(limit = Infinity) {
-    return ladder.slice(0, limit)
+    return this.ladder.slice(0, limit)
   }
 
   allRooms() {
@@ -41,6 +42,10 @@ class App extends EventEmitter {
   closeRoom(roomId) {
     if (deleteRoom(roomId))
       this.emit('room-closed', roomId)
+  }
+
+  silentCloseRoom(roomId) {
+    deleteRoom(roomId)
   }
 
   joinToRoom(player, roomId) {
@@ -68,8 +73,44 @@ class App extends EventEmitter {
       throw new Error('Game already started')
 
     room.game.addShips(indexPlayer, ships)
-    if (room.game.isReady())
+    if (room.game.isReady()) {
       this.emit('game-started', room)
+      this.emit('turn', room)
+    }
+  }
+
+  attack(gameId, indexPlayer, x, y) {
+    const room = rooms.find(r => r.game.id === gameId)
+    if (!room)
+      throw new Error('Room not found')
+
+    const status = room.game.attack(indexPlayer, x, y)
+    this.emit('attack', room, indexPlayer, x, y, status)
+
+    if (room.game.isFinished())
+      this.finishGame(room)
+    else if (room.game.isNewTurn())
+      this.emit('turn', room)
+  }
+
+  randomPoint(gameId, indexPlayer) {
+    const room = rooms.find(r => r.game.id === gameId)
+    if (!room)
+      throw new Error('Room not found')
+    return room.game.randomPoint(indexPlayer)
+  }
+
+  finishGame(room) {
+    const winner = room.players[room.game.winner]
+    winner.wins += 1
+    this.emit('game-finished', room)
+    silentCloseRoom(room.id)
+    this.updateLadder()
+  }
+
+  updateLadder() {
+    this.ladder = players.filter(player => player.wins).sort((b, a) => a.wins - b.wins)
+    this.emit('ladder-updated')
   }
 
 }

@@ -54,6 +54,23 @@ app.on('game-started', (room) => {
   })
 })
 
+app.on('turn', (room) => {
+  room.players.forEach((player, idx) => {
+    sendTo(player, `room[${room.id}] turn`, msg.turn(idx))
+  })
+})
+
+app.on('attack', (room, idx, x, y, status) => {
+  sendTo(room.players[idx], `room[${room.id}] attack (${x}, ${y}) => ${status}`, msg.attack(idx, x, y, status))
+})
+
+app.on('game-finished', (room) => {
+})
+
+app.on('ladder-updated', () => {
+  broadcast('ladder-updated', msg.update_winners())
+})
+
 const action = (type, socket, fn) => {
   try {
     fn()
@@ -108,8 +125,20 @@ const handler = (socket, req) => {
         })
         break
 
+      case 'attack':
+      case 'randomAttack':
+        action(type, socket, () => {
+          let { gameId, indexPlayer, x, y } = JSON.parse(data)
+          if (type === 'randomAttack')
+            [x, y] = app.randomPoint(gameId, indexPlayer)
+          console.log(`< [${socket.player.name}] ${id} | ${type}: ${gameId} ${indexPlayer} (${x}, ${y})`)
+          app.attack(gameId, indexPlayer, x, y)
+        })
+        break
+
       default:
         action(type, socket, () => {
+          console.log(`< [${socket.player.name}] ${id} | ${type}: ${JSON.stringify(data)}`)
           throw new Error('Unknown command')
         })
         break
