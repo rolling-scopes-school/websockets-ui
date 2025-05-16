@@ -5,15 +5,19 @@
     "main": "index.js",
     "type": "module",
     "scripts": {
-        "start": "node ./index.js",
-        "start:dev": "nodemon ./index.js",
+        "start:dev": "ts-node-dev --respawn --watch src src/index.ts",
+        "start": "nodemon ./index.js",
         "test": "echo \"Error: no test specified\" && exit 1"
     },
     "author": "Andrei Auchynnikau",
     "keywords": [],
     "license": "ISC",
     "devDependencies": {
-        "nodemon": "^2.0.16"
+        "nodemon": "^2.0.16",
+        "ts-node": "^10.9.2",
+        "ts-node-dev": "^2.0.0",
+        "tsc": "^2.0.4",
+        "typescript": "^5.3.3"
     },
     "dependencies": {
         "ws": "^8.8.0"
