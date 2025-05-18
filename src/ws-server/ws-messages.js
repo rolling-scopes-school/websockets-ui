@@ -3,8 +3,6 @@ import app from './battleship.js'
 export const reg_error = (errorText, id = 0) => JSON.stringify({
   type: 'reg',
   data: JSON.stringify({
-    name: '',
-    index: 0,
     error: true,
     errorText,
   }),
@@ -16,8 +14,6 @@ export const reg_ok = (player, id = 0) => JSON.stringify({
   data: JSON.stringify({
     name: player.name,
     index: player.id,
-    error: false,
-    errorText: '',
   }),
   id,
 })

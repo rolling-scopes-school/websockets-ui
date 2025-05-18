@@ -84,12 +84,28 @@ class App extends EventEmitter {
     if (!room)
       throw new Error('Room not found')
 
-    const status = room.game.attack(indexPlayer, x, y)
+    const { status, sunkShip } = room.game.attack(indexPlayer, x, y)
+
+    if (!status)
+      return
+
     this.emit('attack', room, indexPlayer, x, y, status)
+    if (status === 'killed') {
+      const { position: { x, y }, length, direction } = sunkShip
+      const [dy, dx] = direction? [1, 0] : [0, 1]
+      const around = []
+      around.push([x - dx, y - dy], [x + dx * length, y + dy * length])
+      for (let i = -1; i < length + 1; ++i)
+        around.push([x - dy + i * dx, y - dx + i * dy], [x + dy + i * dx, y + dx + i * dy])
+      const available = around.filter(([x, y]) => 0 <= x && x < 10 && 0 <= y && y < 10)
+      console.log({ x, y, available })
+      for (const [x, y] of available)
+        this.emit('attack', room, indexPlayer, x, y, 'miss')
+    }
 
     if (room.game.isFinished())
       this.finishGame(room)
-    else if (room.game.isNewTurn())
+    else if (room.game.checkTurn())
       this.emit('turn', room)
   }
 
@@ -104,7 +120,7 @@ class App extends EventEmitter {
     const winner = room.players[room.game.winner]
     winner.wins += 1
     this.emit('game-finished', room)
-    silentCloseRoom(room.id)
+    this.silentCloseRoom(room.id)
     this.updateLadder()
   }
 

@@ -131,7 +131,7 @@ const handler = (socket, req) => {
           let { gameId, indexPlayer, x, y } = JSON.parse(data)
           if (type === 'randomAttack')
             [x, y] = app.randomPoint(gameId, indexPlayer)
-          console.log(`< [${socket.player.name}] ${id} | ${type}: ${gameId} ${indexPlayer} (${x}, ${y})`)
+          console.log(`< [${socket.player.name}] ${id} | ${type}: game[${gameId}] ${indexPlayer} (${x}, ${y})`)
           app.attack(gameId, indexPlayer, x, y)
         })
         break

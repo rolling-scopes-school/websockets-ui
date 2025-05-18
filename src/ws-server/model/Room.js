@@ -1,4 +1,5 @@
-import crypto from 'node:crypto'
+
+let nextId = 1
 
 export default class Room {
   #id = ''
@@ -7,7 +8,7 @@ export default class Room {
   ships = []
 
   constructor(name) {
-    this.#id = crypto.randomUUID()
+    this.#id = nextId++
     Object.defineProperty(this, 'id', {
       get() { return this.#id },
       enumerable: true,
