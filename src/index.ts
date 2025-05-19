@@ -1,6 +1,7 @@
-import { httpServer } from "./http_server/index.js";
+/* eslint-disable @typescript-eslint/no-unused-vars */
 
-const HTTP_PORT = 8181;
+import { DefaultPorts } from './shared/constants/constants';
 
-console.log(`Start static http server on the ${HTTP_PORT} port!`);
-httpServer.listen(HTTP_PORT);
+const BASE_HTTP_PORT = parseInt(process.env.PORT_HTTP, 10) || DefaultPorts.HTTP;
+const BASE_WS_PORT = parseInt(process.env.PORT_WS, 10) || DefaultPorts.WS;
+
