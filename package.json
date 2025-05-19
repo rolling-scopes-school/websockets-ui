@@ -17,5 +17,13 @@
     },
     "dependencies": {
         "ws": "^8.8.0"
-    }
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Kostia365/battleship.git"
+    },
+    "bugs": {
+        "url": "https://github.com/Kostia365/battleship/issues"
+    },
+    "homepage": "https://github.com/Kostia365/battleship#readme"
 }
