@@ -12,6 +12,7 @@ enum MessageType {
   ATTACK = 'attack',
   RANDOM_ATTACK = 'randomAttack',
   UPDATE_WINNERS = 'update_winners',
+  SINGLE_PLAY = 'single_play',
 }
 
 const Notifications = {

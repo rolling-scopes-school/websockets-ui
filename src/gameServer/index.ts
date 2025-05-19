@@ -37,6 +37,7 @@ class GameServer {
     [MessageType.REG]: this.handleRegistration.bind(this),
     [MessageType.CREATE_ROOM]: this.handleCreateRoom.bind(this),
     [MessageType.ADD_USER_TO_ROOM]: this.handleAddUserToRoom.bind(this),
+    [MessageType.SINGLE_PLAY]: this.handleSinglePlay.bind(this),
   };
 
   constructor(httpPort: number, wsPort: number) {
@@ -111,6 +112,27 @@ class GameServer {
     } else {
       console.error(Notifications.ALREADY_IN_ROOM);
     }
+
+    this.updateRoom();
+    this.createGame();
+
+    return userId;
+  }
+
+  private async handleSinglePlay(data: unknown, socket: WebSocket, userId: string): Promise<string> {
+    const roomId = generateId();
+    this.database.roomsTable.addRoom(roomId);
+
+    const { player } = this.database.playersTable.getPlayerById(userId);
+    this.database.roomsTable.addToRoom(roomId, player);
+
+    const botId = generateId();
+    const botPlayer = {
+      player: { id: botId, name: 'Bot' },
+      password: '',
+    };
+    this.database.playersTable.addPlayer(botPlayer);
+    this.database.roomsTable.addToRoom(roomId, botPlayer.player);
 
     this.updateRoom();
     this.createGame();
