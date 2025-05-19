@@ -4,13 +4,17 @@ import "dotenv/config";
 import { httpServer } from "./src/http_server";
 import { RequestBody } from "./src/models/entities";
 import { RequestType } from "./src/models/request";
+import * as dotenv from "dotenv";
+import { registrationUser } from "./src/utils/registration";
+dotenv.config();
+import db from "./src/database/db";
 
 class MyWebSocket extends WebSocket {
   id = Math.floor(Math.random() * 1000);
 }
 
-const HTTP_PORT = Number(process.env.HTTP_PORT) ?? 8181;
-const WS_PORT = Number(process.env.WS_PORT) ?? 3000;
+const HTTP_PORT = process.env.HTTP_PORT ? Number(process.env.HTTP_PORT) : 8181;
+const WS_PORT = process.env.WS_PORT ? Number(process.env.WS_PORT) : 3000;
 
 console.log(`Start static http server on the ${HTTP_PORT} port!`);
 httpServer.listen(HTTP_PORT);
@@ -30,6 +34,22 @@ wsServer.on("connection", async (ws) => {
     const requestbody: RequestBody = JSON.parse(chunk);
     const { type } = requestbody;
     if (type === RequestType.REGISTRATION) {
+      const responseBody = await registrationUser(requestbody, ws.id);
+      messageStream.write(JSON.stringify(responseBody));
+      messageStream.write(
+        JSON.stringify({
+          type: "update_room",
+          data: JSON.stringify(db.rooms),
+          id: 0,
+        })
+      );
+      messageStream.write(
+        JSON.stringify({
+          type: "update_room",
+          data: JSON.stringify(db.winners),
+          id: 0,
+        })
+      );
     } else {
       console.log(`Invalid request!`);
     }
