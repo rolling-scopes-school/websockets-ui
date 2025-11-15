@@ -5,12 +5,14 @@
 .DS_Store
 Thumbs.db
 [Dd]esktop.ini
+.env
 
 # Links
 *.lnk
 .idea/
 *.PEM
 .vscode/
+.idea
 
 # Logs
 npm-debug.log
