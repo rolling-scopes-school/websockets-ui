@@ -26,3 +26,10 @@ const registerNewUser = (user: UserData, id: Id) => {
 export const getWinners = () => {
   return users.sort((u1, u2) => u1.wins - u2.wins);
 };
+
+export const updateWinner = (id: Id) => {
+  const user = users.find((user) => user.id === id);
+  if (user) {
+    user.wins = user.wins + 1;
+  }
+};

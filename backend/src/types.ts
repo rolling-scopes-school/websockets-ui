@@ -79,6 +79,10 @@ export type AttackResponse = {
   status: AttackStatus;
 };
 
+export type FinishResponse = {
+  winPlayer: Id;
+};
+
 export type AttackStatus = 'miss' | 'shot' | 'killed';
 
 export type RandomAttackRequest = {

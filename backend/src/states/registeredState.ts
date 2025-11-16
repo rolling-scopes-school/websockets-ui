@@ -1,6 +1,7 @@
 import { Player } from '../model/player';
 import { Id, Request } from '../types';
 import { broadcast } from '../messages/broadcast';
+import { getWinners } from '../store/users';
 import {
   addPlayerToRoom,
   createRoom,
@@ -26,6 +27,7 @@ export class RegisteredState {
 
   enter() {
     console.log('User is authorized');
+    broadcast('update_winners', getWinners());
   }
 
   onMessage(msg: string) {

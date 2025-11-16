@@ -11,3 +11,7 @@ export const addGame = (game: Game) => {
 export const findGame = (idGame: Id): Game | undefined => {
   return games.get(idGame);
 };
+
+export const removeGame = (idGame: Id) => {
+  games.delete(idGame);
+};

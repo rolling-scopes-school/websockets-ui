@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import uuid from 'node:crypto';
-import { AttackResponse, AttackStatus, GamePlayer, Id, Ship } from '../types';
+import { AttackResponse, AttackStatus, FinishResponse, GamePlayer, Id, Ship } from '../types';
 
 const SHIPS_COUNT = 10;
 
@@ -67,7 +67,10 @@ export class Game extends EventEmitter {
       case 'killed': {
         this.#incrementKilledShips();
         if (this.#getCountKilledShips() === SHIPS_COUNT) {
-          this.emit('finish');
+          const finishResponse: FinishResponse = {
+            winPlayer: this.currentPlayerIndex,
+          };
+          this.emit('finish', this, finishResponse);
         } else {
           this.emit('killed', this, data);
         }

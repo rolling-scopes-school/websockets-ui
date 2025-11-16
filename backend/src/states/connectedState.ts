@@ -1,10 +1,9 @@
 import { Player } from '../model/player';
 import { Id, Request } from '../types';
-import { getWinners, registerUser } from '../store/users';
+import { registerUser } from '../store/users';
 import { RegisteredState } from './registeredState';
 import { players } from '../store/store';
 import { getAvailableRooms } from '../store/rooms';
-import { broadcast } from '../messages/broadcast';
 
 type RegData = {
   name: string;
@@ -34,7 +33,6 @@ export class ConnectedState {
       this.player.sendMessage<RegData>('reg', response);
       if (index) {
         players.set(this.player.getId(), this.player);
-        broadcast('update_winners', getWinners());
         this.player.sendMessage('update_room', getAvailableRooms());
         this.player.setState(new RegisteredState(this.player));
       }

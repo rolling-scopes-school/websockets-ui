@@ -1,9 +1,16 @@
 import { Player } from '../model/player';
 import console from 'node:console';
-import { AttackRequest, RandomAttackRequest, Request } from '../types';
+import {
+  AttackRequest,
+  FinishResponse,
+  RandomAttackRequest,
+  Request,
+} from '../types';
 import { findGame } from '../store/games';
 import { multicast } from '../messages/broadcast';
 import { Game } from '../model/game';
+import { RegisteredState } from './registeredState';
+import { updateWinner } from '../store/users';
 
 export class InGameState {
   private player: Player;
@@ -78,6 +85,11 @@ export class InGameState {
       multicast(game.getIdPlayers(), 'turn', {
         currentPlayer: this.player.getId(),
       });
+    });
+    game.on('finish', (game, data: FinishResponse) => {
+      multicast(game.getIdPlayers(), 'finish', data);
+      updateWinner(data.winPlayer);
+      this.player.setState(new RegisteredState(this.player));
     });
   }
 }
