@@ -1,12 +1,8 @@
 import { sendError } from "../utils/responses.js";
 import { handleReg } from "../handlers/player.js";
+import { handleCreateGame, handleJoinGame } from "../handlers/room.js";
+import { handlePlaceShips, handleAttack } from "../handlers/game.js";
 
-/**
- * Разбор входящих сообщений и маршрутизация по type
- * @param {WebSocket} socket
- * @param {string} text - сырое сообщение от клиента
- * @param {Map} clientState - состояние клиентов (socket -> { playerId, login, currentRoomId })
- */
 export function handleMessage(socket, text, clientState) {
   console.log("> command:", text);
 
@@ -30,15 +26,20 @@ export function handleMessage(socket, text, clientState) {
   switch (type) {
     case "reg":
       return handleReg(socket, payload, clientState);
+    
+    case "create_game": 
+      return handleCreateGame(socket, payload, clientState);
+      
+    case "join_game":
+      return handleJoinGame(socket, payload, clientState);
+    
+    case "place_ships":
+      return handlePlaceShips(socket, payload, clientState);
 
-    // позже добавим:
-    // case "create_game":
-    // case "join_game":
-    // case "place_ships":
-    // case "attack":
-    // case "get_rooms":
-    // и т.д.
-
+    case "attack":
+      return handleAttack(socket, payload, clientState);  
+     
+    
     default:
       return sendError(
         socket,

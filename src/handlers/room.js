@@ -1,5 +1,5 @@
-import { getPlayerByLogin, createRoomForPlayer, joinRoom, toPublicRoom, getPublicRoomsSnapshot } from "../core/state";
-import { sendToSocket, sendError, broadcastToAll } from "../utils/responses";
+import { getPlayerByLogin, createRoomForPlayer, joinRoom, toPublicRoom, getPublicRoomsSnapshot } from "../core/state.js";
+import { sendToSocket, sendError, broadcastToAll } from "../utils/responses.js";
 
 function sendUpdateRooms(clientState) {
     const rooms = getPublicRoomsSnapshot();
@@ -47,7 +47,7 @@ export function handleJoinGame(socket, payload, clientState) {
     }
 
     const { gameId } = payload;
-    const roomId = Number(roomId);
+    const roomId = Number(gameId);
 
     if (!roomId || Number.isNaN(roomId)) {
         return sendError(socket, "gameId must be a number");

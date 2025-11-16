@@ -19,3 +19,13 @@ export function broadcastToAll(clientState, message) {
         socket.send(json);
     }
 }
+
+export function broadcastToRoom(clientState, roomId, message) {
+  const json = JSON.stringify(message);
+  console.log(`< broadcast room ${roomId}:`, json);
+  for (const [socket, info] of clientState.entries()) {
+    if (info.currentRoomId === roomId) {
+      socket.send(json);
+    }
+  }
+}
