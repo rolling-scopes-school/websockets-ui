@@ -1,6 +1,7 @@
 import db from "../database/db";
 import { Player, RequestBody } from "../models/entities";
 import { ResponseBody } from "../models/response";
+import { USERNAME_ERROR, INVALID_PASSWORD } from "../constant/errors";
 
 export const registrationUser = async (
   parsedBody: RequestBody,
@@ -15,16 +16,16 @@ export const registrationUser = async (
     const player = db.getPlayerByName(name);
     if (!player) {
       db.addPlayer({ name, password, index, isBot: false });
-      return;
+    } else {
+      if (player.active) {
+        throw Error(USERNAME_ERROR);
+      }
+      if (player.password !== password) {
+        throw Error(INVALID_PASSWORD);
+      }
+      db.toggleActivePlayer(player.index, true);
+      db.updatePlayerIndex(name, index);
     }
-    if (player.active) {
-      throw Error(USERNAME_ERROR);
-    }
-    if (player.password !== password) {
-      throw Error(INVALID_PASSWORD);
-    }
-    db.toggleActivePlayer(player.index, true);
-    db.updatePlayerIndex(name, index);
   } catch (e) {
     if (e instanceof Error) {
       error = true;

@@ -1,4 +1,5 @@
 import { Player, Room, Winner, ActiveGame } from "../models/entities";
+import { EXIST_USER_ERROR } from "../constant/errors";
 
 class Database {
   players: Player[] = [];
