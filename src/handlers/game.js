@@ -209,6 +209,8 @@ export function handleAttack(socket, payload, clientState) {
       type: "finish",
       data: {
         winPlayer: String(result.winnerSeat), 
+        gameId: room.id,
+        winnerUserId: winnerEntry ? winnerEntry.playerId : null,
   },
     });
 
