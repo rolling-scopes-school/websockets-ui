@@ -11,7 +11,7 @@ export type ResRegData = {
   errorText: string;
 };
 
-export interface Player {
+export interface PlayerCreate {
   name: string;
   password: string;
   index: number;
@@ -19,9 +19,11 @@ export interface Player {
   isBot: boolean;
 }
 
+export type PlayerResponse = Omit<PlayerCreate, "password" | "active">;
+
 export type Room = {
   roomId: number;
-  roomUsers: Omit<Player, "password" | "active">[];
+  roomUsers: Omit<PlayerCreate, "password" | "active">[];
 };
 
 export type Ship = {
@@ -34,7 +36,7 @@ export type Ship = {
   type: "small" | "medium" | "large" | "huge";
 };
 
-export type Winner = { name: Player["name"]; wins: number };
+export type Winner = { name: PlayerCreate["name"]; wins: number };
 
 export type ShipField = {
   killed: boolean;

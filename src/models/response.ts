@@ -1,5 +1,5 @@
 export type ResponseBody = {
   type: string;
-  data: string;
+  data: any;
   id: 0;
 };

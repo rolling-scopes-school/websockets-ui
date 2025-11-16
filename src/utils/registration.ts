@@ -1,5 +1,5 @@
 import db from "../database/db";
-import { Player, RequestBody } from "../models/entities";
+import { PlayerCreate, RequestBody } from "../models/entities";
 import { ResponseBody } from "../models/response";
 import { USERNAME_ERROR, INVALID_PASSWORD } from "../constant/errors";
 
@@ -7,9 +7,8 @@ export const registrationUser = async (
   parsedBody: RequestBody,
   index: number
 ) => {
-  const { name, password }: Omit<Player, "index" | "active"> = await JSON.parse(
-    parsedBody.data
-  );
+  const { name, password }: Omit<PlayerCreate, "index" | "active"> =
+    await JSON.parse(parsedBody.data);
   let error = false,
     errorText = "";
   try {

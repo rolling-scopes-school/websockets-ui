@@ -12,6 +12,11 @@ class Database {
     return null;
   }
 
+  getPlayerById(id: number): Player | null {
+    const player = this.players.find((player) => player.index === id);
+    return player ?? null;
+  }
+
   addPlayer(player: Omit<Player, "active">) {
     this.players.push({ ...player, active: true });
   }
@@ -27,6 +32,12 @@ class Database {
       (player) => player.name === name
     );
     this.players[indexOfPlayerToUpdate].index = index;
+  }
+
+  //rooms
+
+  createRoom(room: Room) {
+    this.rooms = this.rooms.concat(room);
   }
 }
 

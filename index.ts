@@ -5,7 +5,9 @@ import { httpServer } from "./src/http_server";
 import { RequestBody } from "./src/models/entities";
 import { RequestType } from "./src/models/request";
 import * as dotenv from "dotenv";
+import { createRoom } from "./src/utils/room";
 import { registrationUser } from "./src/utils/registration";
+
 dotenv.config();
 import db from "./src/database/db";
 
@@ -19,7 +21,7 @@ const WS_PORT = process.env.WS_PORT ? Number(process.env.WS_PORT) : 3000;
 console.log(`Start static http server on the ${HTTP_PORT} port!`);
 httpServer.listen(HTTP_PORT);
 
-const wsServer = new WebSocketServer(
+export const wsServer = new WebSocketServer(
   { host: "localhost", port: WS_PORT, WebSocket: MyWebSocket },
   () => {
     console.log(`Websocket is connected to ${WS_PORT} port`);
@@ -31,25 +33,44 @@ wsServer.on("connection", async (ws) => {
 
   console.log(`New WS client ${ws.id}`);
   messageStream.on("data", async (chunk) => {
-    const requestbody: RequestBody = JSON.parse(chunk);
-    const { type } = requestbody;
+    const requestBody: RequestBody = JSON.parse(chunk);
+    const { type } = requestBody;
+
     if (type === RequestType.REGISTRATION) {
-      const responseBody = await registrationUser(requestbody, ws.id);
+      const responseBody = await registrationUser(requestBody, ws.id);
       messageStream.write(JSON.stringify(responseBody));
-      messageStream.write(
-        JSON.stringify({
-          type: "update_room",
-          data: JSON.stringify(db.rooms),
-          id: 0,
-        })
-      );
-      messageStream.write(
-        JSON.stringify({
-          type: "update_room",
-          data: JSON.stringify(db.winners),
-          id: 0,
-        })
-      );
+      // messageStream.write(
+      //   JSON.stringify({
+      //     type: "update_room",
+      //     data: JSON.stringify(db.rooms),
+      //     id: 0,
+      //   })
+      // );
+      // messageStream.write(
+      //   JSON.stringify({
+      //     type: "update_room",
+      //     data: JSON.stringify(db.winners),
+      //     id: 0,
+      //   })
+      // );
+    } else if (type === RequestType.CREATE_ROOM) {
+      await createRoom(ws.id);
+      // messageStream.write(JSON.stringify(responseBody));
+      // messageStream.write(JSON.stringify(responseBody));
+      // messageStream.write(
+      //   JSON.stringify({
+      //     type: "update_room",
+      //     data: JSON.stringify(db.rooms),
+      //     id: 0,
+      //   })
+      // );
+      // messageStream.write(
+      //   JSON.stringify({
+      //     type: "update_room",
+      //     data: JSON.stringify(db.winners),
+      //     id: 0,
+      //   })
+      // );
     } else {
       console.log(`Invalid request!`);
     }
