@@ -2,6 +2,7 @@ import { Player } from '../model/player';
 import { findGame } from '../store/games';
 import { Id, Ship } from '../types';
 import { Game } from '../model/game';
+import { InGameState } from './inGameState';
 
 type StartGameResponse = {
   ships: Ship[];
@@ -33,6 +34,7 @@ export class InRoomState {
           ships,
           currentPlayerIndex: game.getCurrentPlayerIndex(),
         });
+        this.player.setState(new InGameState(this.player));
       });
       game.addShipsToPlayer(this.player.getId(), data.ships);
     }

@@ -10,7 +10,7 @@ import {
 import { Game } from '../model/game';
 import { InRoomState } from './inRoomState';
 import { addGame } from '../store/games';
-import * as console from "node:console";
+import * as console from 'node:console';
 
 type GameResponse = {
   idGame: Id;

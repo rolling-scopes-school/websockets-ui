@@ -2,7 +2,6 @@ import WebSocket from 'ws';
 import { DisconnectedState } from '../states/disconnectedState';
 import { PlayerState } from '../types';
 import uuid from 'node:crypto';
-import * as console from "node:console";
 
 export class Player {
   private socket;
