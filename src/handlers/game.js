@@ -1,13 +1,11 @@
 
 import {
-  getPlayerByLogin,
   getRoom,
   getPlayerSeatInRoom,
   setShipsForSeat,
   initGameIfReady,
-  getShipsForSeatPublic,
   processAttack,
-  getWinnersTable,
+  getWinnersTableForProtocol,
 } from "../core/state.js";
 
 import {
@@ -17,6 +15,11 @@ import {
   broadcastToRoom,
 } from "../utils/responses.js";
 
+function mapResultToStatus(result) {
+  if (result.result === "miss" || !result.hit) return "miss";
+  if (result.kill) return "killed";
+  return "shot";
+}
 
 export function handlePlaceShips(socket, payload, clientState) {
   const client = clientState.get(socket);
@@ -50,49 +53,85 @@ export function handlePlaceShips(socket, payload, clientState) {
     return sendError(socket, "ships must be a non-empty array");
   }
 
+  const boardSize = room.game?.boardSize ?? 10;
+
+  let shipsAsCells;
   try {
-    setShipsForSeat(room.id, seat, ships);
+    shipsAsCells = ships.map((ship, idx) => {
+      const startX = Number(ship.position?.x);
+      const startY = Number(ship.position?.y);
+      const length = Number(ship.length);
+      const horizontal = !ship.direction; 
+
+      if (
+        Number.isNaN(startX) ||
+        Number.isNaN(startY) ||
+        Number.isNaN(length) ||
+        length <= 0
+      ) {
+        throw new Error(`Invalid ship definition at index ${idx}`);
+      }
+
+      const cells = [];
+      for (let i = 0; i < length; i++) {
+        const x = horizontal ? startX + i : startX;
+        const y = horizontal ? startY : startY + i;
+
+        if (x < 0 || x >= boardSize || y < 0 || y >= boardSize) {
+          throw new Error(`Ship out of board at index ${idx}`);
+        }
+
+        cells.push({ x, y });
+      }
+
+      return { cells };
+    });
+  } catch (err) {
+    return sendError(socket, err.message, "SHIPS_ERROR");
+  }
+
+  try {
+    setShipsForSeat(room.id, seat, shipsAsCells);
   } catch (err) {
     return sendError(socket, err.message, "SHIPS_ERROR");
   }
 
   sendToSocket(socket, {
     type: "place_ships",
-    status: "ok",
-    gameId: room.id,
+    data: {
+      status: "ok",
+      gameId: room.id,
+    },
   });
 
   const wasWaiting = room.status === "waiting";
   initGameIfReady(room);
 
   if (wasWaiting && room.status === "in_progress") {
-    
     for (const [sock, info] of clientState.entries()) {
       if (info.currentRoomId !== room.id) continue;
 
       const playerSeat = getPlayerSeatInRoom(room, info.playerId);
       if (!playerSeat) continue;
 
-      const yourShips = getShipsForSeatPublic(room, playerSeat);
+      const seatData = room.game.shipsBySeat[playerSeat];
+
+      const shipsForThisPlayer = seatData?.rawShips ?? [];
 
       sendToSocket(sock, {
         type: "start_game",
-        gameId: room.id,
-        boardSize: room.game.boardSize,
-        yourSeat: playerSeat,
-        yourShips,
-        players: room.players.map((p) => ({
-          id: p.playerId,
-          login: p.login,
-          seat: p.seat,
-        })),
+        data: {
+          ships: shipsForThisPlayer,                         
+          currentPlayerIndex: String(room.game.currentTurnSeat),
+          },
       });
     }
 
     broadcastToRoom(clientState, room.id, {
       type: "turn",
-      gameId: room.id,
-      currentPlayerSeat: room.game.currentTurnSeat,
+      data: {
+        currentPlayer: String(room.game.currentTurnSeat),
+      },
     });
   }
 }
@@ -148,15 +187,17 @@ export function handleAttack(socket, payload, clientState) {
   } catch (err) {
     return sendError(socket, err.message, "ATTACK_ERROR");
   }
+  
+  const status = mapResultToStatus(result);
 
-  broadcastToRoom(clientState, room.id, {
-    type: "attack",
-    gameId: room.id,
-    attackerSeat: result.attackerSeat,
-    x: result.x,
-    y: result.y,
-    result: result.result, // miss | hit | kill | repeat
-  });
+ broadcastToRoom(clientState, room.id, {
+  type: "attack",
+  data: {
+    position: { x: result.x, y: result.y },
+    currentPlayer: String(room.game.currentTurnSeat), 
+    status, // "miss" | "shot" | "killed"
+  },
+});
 
   if (result.gameFinished) {
     const roomAfter = getRoom(room.id);
@@ -166,22 +207,23 @@ export function handleAttack(socket, payload, clientState) {
 
     broadcastToRoom(clientState, room.id, {
       type: "finish",
-      gameId: room.id,
-      winnerSeat: result.winnerSeat,
-      winnerId: winnerEntry ? winnerEntry.playerId : null,
+      data: {
+        winPlayer: String(result.winnerSeat), 
+  },
     });
 
-    const winners = getWinnersTable();
+    const winners = getWinnersTableForProtocol();
     broadcastToAll(clientState, {
       type: "update_winners",
-      winners,
+      data: winners,
     });
   } else {
     
     broadcastToRoom(clientState, room.id, {
       type: "turn",
-      gameId: room.id,
-      currentPlayerSeat: room.game.currentTurnSeat,
-    });
-  }
+      data: {
+      currentPlayer: String(room.game.currentTurnSeat),
+    },
+  });
+}
 }

@@ -1,3 +1,4 @@
+
 export const playersByLogin = new Map();
 export const playersById = new Map();
 
@@ -36,18 +37,18 @@ export const roomsById = new Map();
 let nextRoomId = 1;
 
 export function createRoomForPlayer(player) {
-    const roomId = nextRoomId++;
-    const room = {
-        id: roomId,
-        status: "waiting",
-        players: [
-            {
-                playerId: player.id,
-                login: player.login,
-                seat: 1,
-            },
-        ],
-        game: {
+  const roomId = nextRoomId++;
+  const room = {
+    id: roomId,
+    status: "waiting",
+    players: [
+      {
+        playerId: player.id,
+        login: player.login,
+        seat: 1,
+      },
+    ],
+    game: {
       boardSize: 10,
       shipsBySeat: {
         1: null,
@@ -63,8 +64,8 @@ export function createRoomForPlayer(player) {
     },
   };
 
-    roomsById.set(roomId, room);
-    return { room, seat: 1};
+  roomsById.set(roomId, room);
+  return { room, seat: 1 };
 }
 
 export function getRoom(roomId) {
@@ -117,11 +118,29 @@ export function toPublicRoom(room) {
     };
 }
 
+export function getRoomsForProtocol() {
+  const result = [];
+
+  for (const room of roomsById.values()) {
+    if (!room.players || room.players.length !== 1) continue;
+
+    result.push({
+      roomId: String(room.id),
+      roomUsers: room.players.map((p) => ({
+        name: p.login,
+        index: String(p.playerId),
+      })),
+    });
+  }
+
+  return result;
+}
+
 export function getPublicRoomsSnapshot() {
     return Array.from(roomsById.values()).map((room) => toPublicRoom(room));
 }
 
-export function setShipsForSeat(roomId, seat, shipsPayload) {
+export function setShipsForSeat(roomId, seat, shipsPayload, rawShipsForProtocol) {
   const room = roomsById.get(roomId);
   if (!room) {
     throw new Error("Room not found");
@@ -164,6 +183,7 @@ export function setShipsForSeat(roomId, seat, shipsPayload) {
 
   game.shipsBySeat[seat] = {
     ships: normalizedShips,
+    rawShips: rawShipsForProtocol,
   };
 
   return room;
@@ -310,8 +330,11 @@ export function processAttack(roomId, attackerSeat, x, y) {
 }
 
 // winners table
-export function getWinnersTable() {
+export function getWinnersTableForProtocol() {
   return Array.from(playersByLogin.values())
-    .map((p) => toPublicPlayer(p))
+    .map((p) => ({
+      name: p.login,
+      wins: p.wins,
+    }))
     .sort((a, b) => b.wins - a.wins);
 }
